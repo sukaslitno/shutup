@@ -1,12 +1,11 @@
 .DS_Store
 build/
 dist/
+media/
 macos/build/
 windows/build/
 linux/build/
 references/
-assets/drafts/
-assets/cover.png
 *.dmg
 *.zip
 *.exe

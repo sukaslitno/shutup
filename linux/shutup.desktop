@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Shutup
+Comment=Ultra-lightweight system microphone mute toggle
+Exec=shutup
+Icon=audio-input-microphone-symbolic
+Categories=AudioVideo;Audio;Utility;
+Terminal=false
+StartupNotify=false

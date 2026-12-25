@@ -1,0 +1,9 @@
+"mic.muted" = "Микрофон выключен";
+"mic.live" = "Микрофон включён";
+"tooltip.muted" = "Shutup — Микрофон выключен (⇧⌘M)";
+"tooltip.live" = "Shutup — Микрофон включён (⇧⌘M)";
+"menu.unmute" = "Включить микрофон";
+"menu.mute" = "Выключить микрофон";
+"menu.hotkeyBusy" = "Сочетание ⇧⌘M занято другим приложением";
+"menu.launchAtLogin" = "Запускать при входе";
+"menu.quit" = "Выйти";

@@ -1,0 +1,129 @@
+name: Build & Release Shutup
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    name: macOS (Universal arm64 + x86_64)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Universal Shutup.app, ZIP & DMG
+        run: |
+          chmod +x macos/build.sh
+          ./macos/build.sh
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: shutup-macos
+          path: |
+            macos/build/Shutup-macOS-universal.dmg
+            macos/build/Shutup-macOS-universal.zip
+
+  build-windows:
+    name: Windows (x86_64 Native Win32 + WASAPI)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Compile Shutup.exe
+        shell: cmd
+        run: |
+          mkdir windows\build
+          if exist assets\logo.ico (
+            pushd windows\src
+            rc /nologo /fo ..\build\shutup.res shutup.rc
+            popd
+            cl /nologo /O1 /Os /MT /EHsc /std:c++17 /DUNICODE /D_UNICODE /utf-8 ^
+              windows\src\main.cpp windows\build\shutup.res ^
+              /Fe:windows\build\Shutup-Windows-x64.exe ^
+              /link /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF ole32.lib shell32.lib user32.lib gdi32.lib advapi32.lib
+          ) else (
+            cl /nologo /O1 /Os /MT /EHsc /std:c++17 /DUNICODE /D_UNICODE /utf-8 ^
+              windows\src\main.cpp ^
+              /Fe:windows\build\Shutup-Windows-x64.exe ^
+              /link /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF ole32.lib shell32.lib user32.lib gdi32.lib advapi32.lib
+          )
+
+      - name: Package Windows ZIP
+        shell: pwsh
+        run: |
+          Copy-Item windows\build\Shutup-Windows-x64.exe windows\build\Shutup.exe
+          Compress-Archive -Path windows\build\Shutup.exe, LICENSE -DestinationPath windows\build\Shutup-Windows-x64.zip -Force
+          Get-Item windows\build\Shutup-Windows-x64.exe, windows\build\Shutup-Windows-x64.zip | Select-Object Name, Length
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: shutup-windows
+          path: |
+            windows/build/Shutup-Windows-x64.exe
+            windows/build/Shutup-Windows-x64.zip
+
+  build-linux:
+    name: Linux (x86_64 Native PipeWire/PulseAudio + DBus SNI)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libglib2.0-dev libpulse-dev
+
+      - name: Compile shutup
+        run: |
+          chmod +x linux/build.sh linux/install.sh
+          ./linux/build.sh
+          mkdir -p linux/build/pkg
+          cp linux/build/shutup linux/shutup.desktop linux/install.sh LICENSE linux/build/pkg/
+          tar -czf linux/build/Shutup-Linux-x86_64.tar.gz -C linux/build/pkg .
+          ls -lh linux/build/shutup linux/build/Shutup-Linux-x86_64.tar.gz
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: shutup-linux
+          path: |
+            linux/build/Shutup-Linux-x86_64.tar.gz
+
+  release:
+    name: Publish GitHub Release
+    needs: [build-macos, build-windows, build-linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" release-assets/* \
+            --title "Shutup ${GITHUB_REF_NAME}" \
+            --generate-notes

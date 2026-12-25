@@ -1,0 +1,9 @@
+"mic.muted" = "Microphone muted";
+"mic.live" = "Microphone live";
+"tooltip.muted" = "Shutup — Microphone muted (⇧⌘M)";
+"tooltip.live" = "Shutup — Microphone live (⇧⌘M)";
+"menu.unmute" = "Unmute Microphone";
+"menu.mute" = "Mute Microphone";
+"menu.hotkeyBusy" = "Shortcut ⇧⌘M is used by another app";
+"menu.launchAtLogin" = "Launch at Login";
+"menu.quit" = "Quit";
